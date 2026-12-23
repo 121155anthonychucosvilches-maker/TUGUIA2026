@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TUGUIA | Portal de Gestión</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons / FontAwesome para íconos limpios -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        bcp: {
+                            blue: '#15357A',
+                            dark: '#0B1D47',
+                            light: '#2C71F0',
+                            orange: '#2C71F0',
+                            orangeHover: '#1A56C4',
+                            bg: '#F4F5F7',
+                            surface: '#FFFFFF',
+                            text: '#01090F',
+                            muted: '#5C687A'
+                        }
+                    },
+                    boxShadow: {
+                        'bcp': '0 4px 20px -2px rgba(21, 53, 122, 0.08)',
+                        'bcp-hover': '0 8px 25px -4px rgba(44, 113, 240, 0.14)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F4F6FA;
+            color: #202E44;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F4F6FA;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        .modal-enter {
+            animation: modalFadeIn 0.2s ease-out forwards;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .toast-enter {
+            animation: toastSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes toastSlideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Top Header -->
+    <header class="bg-bcp-blue text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo Estilizado -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-bcp-orange rounded-xl flex items-center justify-center shadow-lg transform -rotate-3">
+                        <i class="fa-solid fa-file-invoice-dollar text-white text-xl transform rotate-3"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-baseline space-x-1.5">
+                            <span class="font-extrabold text-xl tracking-tight">TUGUIA</span>
+                        </div>
+                        <p class="text-[11px] text-blue-200 tracking-wider uppercase font-medium">Portal de Gestión</p>
+                    </div>
+                </div>
+
+                <!-- Acciones del Header -->
+                <div class="flex items-center space-x-2 sm:space-x-4">
+                    <button onclick="cerrarSesion()" class="inline-flex items-center px-4 py-2.5 rounded-full text-sm font-semibold bg-bcp-light hover:bg-blue-700 text-white transition">
+                        <i class="fa-solid fa-right-from-bracket sm:mr-2"></i><span class="hidden sm:inline">Salir</span>
+                    </button>
+                    <button onclick="abrirModalNuevaGuia()" class="inline-flex items-center px-5 py-2.5 rounded-full text-sm font-bold bg-bcp-orange hover:bg-bcp-orangeHover text-white shadow-md transition duration-200 transform active:scale-95">
+                        <i class="fa-solid fa-plus mr-2"></i>
+                        <span class="hidden sm:inline">Nueva Guía / Pre-registro</span>
+                        <span class="sm:hidden">Nueva</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Sub-header decorativo -->
+    <div class="bg-bcp-dark text-blue-100 text-xs py-2 px-4 sm:px-6 lg:px-8 border-b border-blue-900">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+            <span><i class="fa-solid fa-shield-halved text-bcp-orange mr-1.5"></i> Panel de Control de Cuentas por Cobrar y Abonos Semanales</span>
+        </div>
+    </div>
+
+    <!-- Contenido Principal -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+        <!-- Tarjetas de Resumen KPI -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <!-- Monto Oficial (Cartera) -->
+            <div class="bg-white rounded-2xl p-6 shadow-bcp border border-gray-100 relative overflow-hidden transition hover:shadow-bcp-hover">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-bcp-blue"></div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-bcp-muted uppercase tracking-wider mb-1">Monto Oficial (Cartera)</p>
+                        <h3 id="kpiTotalCartera" class="text-2xl font-extrabold text-bcp-blue">S/ 0.00</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-bcp-blue">
+                        <i class="fa-solid fa-wallet text-lg"></i>
+                    </div>
+                </div>
+                <p id="kpiGuiasOficialesCount" class="text-xs text-bcp-muted mt-3">0 guías oficiales (con 1.ª cuota)</p>
+            </div>
+
+            <!-- Total Cobrado (Abonos) -->
+            <div class="bg-white rounded-2xl p-6 shadow-bcp border border-gray-100 relative overflow-hidden transition hover:shadow-bcp-hover">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-emerald-500"></div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-bcp-muted uppercase tracking-wider mb-1">Total Cobrado</p>
+                        <h3 id="kpiTotalCobrado" class="text-2xl font-extrabold text-emerald-600">S/ 0.00</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
+                        <i class="fa-solid fa-circle-check text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-center text-xs font-medium text-emerald-700">
+                    <span id="kpiPorcentajeCobrado">0%</span>&nbsp;recuperado de cartera oficial
+                </div>
+            </div>
+
+            <!-- Saldo Oficial por Cobrar -->
+            <div class="bg-white rounded-2xl p-6 shadow-bcp border border-gray-100 relative overflow-hidden transition hover:shadow-bcp-hover">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-bcp-orange"></div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-bcp-muted uppercase tracking-wider mb-1">Saldo Oficial por Cobrar</p>
+                        <h3 id="kpiSaldoPendiente" class="text-2xl font-extrabold text-bcp-orange">S/ 0.00</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-bcp-orange">
+                        <i class="fa-solid fa-clock text-lg"></i>
+                    </div>
+                </div>
+                <p id="kpiResumenEstados" class="text-xs text-bcp-muted mt-3">0 pendientes / en proceso</p>
+            </div>
+
+            <!-- Pre-cuenta (No oficial) -->
+            <div class="bg-indigo-50/70 rounded-2xl p-6 shadow-bcp border border-indigo-200/80 relative overflow-hidden transition hover:shadow-bcp-hover">
+                <div class="absolute top-0 left-0 w-1.5 h-full bg-indigo-500"></div>
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-1">Pre-cuenta (No oficial)</p>
+                        <h3 id="kpiPrecuentaMonto" class="text-2xl font-extrabold text-indigo-900">S/ 0.00</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600">
+                        <i class="fa-solid fa-box-open text-lg"></i>
+                    </div>
+                </div>
+                <p id="kpiPrecuentaCount" class="text-xs font-semibold text-indigo-700 mt-3">0 pre-registros sin 1.ª cuota</p>
+            </div>
+        </section>
+
+        <!-- Barra de Búsqueda y Filtros -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-bcp border border-gray-100 flex flex-col md:flex-row gap-4 items-center justify-between">
+            <div class="relative w-full md:max-w-md">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                <input
+                    type="text"
+                    id="inputBusqueda"
+                    oninput="renderizarTabla()"
+                    placeholder="Buscar por cliente o N° de Guía..."
+                    class="w-full pl-11 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-bcp-blue focus:bg-white transition"
+                >
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                <span class="text-xs font-semibold text-bcp-muted mr-1 hidden sm:inline">Estado:</span>
+                <button onclick="setFiltroEstado('Todos')" data-estado="Todos" class="filtro-btn px-4 py-2 rounded-full text-xs font-semibold transition bg-bcp-blue text-white shadow-sm">
+                    Todos
+                </button>
+                <button onclick="setFiltroEstado('Pre-cuenta')" data-estado="Pre-cuenta" class="filtro-btn px-4 py-2 rounded-full text-xs font-semibold transition bg-gray-100 text-gray-600 hover:bg-gray-200">
+                    Pre-cuenta
+                </button>
+                <button onclick="setFiltroEstado('Oficial (Pendiente)')" data-estado="Oficial (Pendiente)" class="filtro-btn px-4 py-2 rounded-full text-xs font-semibold transition bg-gray-100 text-gray-600 hover:bg-gray-200">
+                    Oficial (Pendiente)
+                </button>
+                <button onclick="setFiltroEstado('Pagado')" data-estado="Pagado" class="filtro-btn px-4 py-2 rounded-full text-xs font-semibold transition bg-gray-100 text-gray-600 hover:bg-gray-200">
+                    Pagado
+                </button>
+            </div>
+        </section>
+
+        <!-- Tabla Principal de Cobranzas -->
+        <section class="bg-white rounded-2xl shadow-bcp border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                <h2 class="text-base font-bold text-bcp-blue flex items-center">
+                    <i class="fa-solid fa-table-list mr-2 text-bcp-orange"></i>
+                    Detalle de Guías y Cobranzas
+                </h2>
+                <span id="contadorResultados" class="text-xs font-medium text-bcp-muted bg-white px-3 py-1 rounded-full border border-gray-200">
+                    Mostrando 0 registros
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 text-bcp-muted text-[11px] uppercase tracking-wider font-bold border-b border-gray-200">
+                            <th class="px-6 py-3.5">N° Guía</th>
+                            <th class="px-6 py-3.5">Cliente</th>
+                            <th class="px-6 py-3.5">Despacho</th>
+                            <th class="px-6 py-3.5 text-right">Monto / Descuento</th>
+                            <th class="px-6 py-3.5 text-right">Monto Neto</th>
+                            <th class="px-6 py-3.5 text-right">Total Abonado</th>
+                            <th class="px-6 py-3.5 text-right">Saldo Pendiente</th>
+                            <th class="px-6 py-3.5 text-center">Estado</th>
+                            <th class="px-6 py-3.5 text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaBody" class="divide-y divide-gray-100 text-sm">
+                        <!-- Filas generadas dinámicamente por JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Estado vacío -->
+            <div id="emptyState" class="hidden py-12 text-center">
+                <div class="w-16 h-16 bg-blue-50 text-bcp-blue rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i class="fa-solid fa-folder-open text-2xl"></i>
+                </div>
+                <p class="text-bcp-text font-semibold">No se encontraron guías</p>
+                <p class="text-xs text-bcp-muted mt-1">Intenta cambiar el filtro de búsqueda o registra una nueva guía.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 py-5 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-bcp-muted gap-2">
+            <p>© 2026 <strong>TUGUIA</strong> · Sistema de Gestión de Cobranzas</p>
+            <p>Datos almacenados en Supabase</p>
+        </div>
+    </footer>
+
+    <!-- ================= MODALES ================= -->
+
+    <!-- Modal: Ver Abonos y Registrar Pago -->
+    <div id="modalAbonos" class="fixed inset-0 bg-bcp-dark/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden modal-enter flex flex-col max-h-[90vh]">
+            <!-- Header Modal -->
+            <div class="bg-bcp-blue text-white px-6 py-4 flex justify-between items-center">
+                <div>
+                    <p class="text-xs text-blue-200 font-medium uppercase tracking-wider">Detalle de Guía</p>
+                    <h3 id="modalAbonosTitulo" class="text-lg font-bold">Guía #--- · Cliente</h3>
+                </div>
+                <button onclick="cerrarModal('modalAbonos')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-6">
+                <!-- Banner informativo si está en Pre-cuenta -->
+                <div id="bannerPrecuentaModal" class="hidden bg-indigo-50 border border-indigo-200 text-indigo-900 rounded-xl p-4 flex items-start space-x-3">
+                    <i class="fa-solid fa-circle-info text-indigo-600 text-lg mt-0.5"></i>
+                    <div class="text-xs leading-relaxed">
+                        <strong class="block text-indigo-800 mb-0.5">Guía en Pre-cuenta (No oficial)</strong>
+                        Esta guía está en Pre-cuenta y no suma al monto oficial. Al registrar la <strong>1.ª cuota</strong> pasará automáticamente a Cartera Oficial.
+                    </div>
+                </div>
+
+                <!-- Resumen Financiero de la Guía -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-bcp-bg p-4 rounded-xl border border-gray-200 text-center">
+                    <div>
+                        <p class="text-[11px] font-semibold text-bcp-muted uppercase">Monto Orig.</p>
+                        <p id="modalMontoOriginal" class="text-sm font-bold text-bcp-text">S/ 0.00</p>
+                    </div>
+                    <div class="sm:border-l border-gray-300">
+                        <p class="text-[11px] font-semibold text-bcp-muted uppercase">Descuento</p>
+                        <p id="modalDescuentoActual" class="text-sm font-bold text-rose-600">- S/ 0.00</p>
+                    </div>
+                    <div class="border-t sm:border-t-0 sm:border-x border-gray-300 pt-2 sm:pt-0">
+                        <p class="text-[11px] font-semibold text-bcp-muted uppercase">Neto / Abon.</p>
+                        <p id="modalTotalAbonado" class="text-sm font-bold text-emerald-600">S/ 0.00</p>
+                    </div>
+                    <div class="border-t sm:border-t-0 border-gray-300 pt-2 sm:pt-0">
+                        <p class="text-[11px] font-semibold text-bcp-muted uppercase">Saldo</p>
+                        <p id="modalSaldoPendiente" class="text-sm font-bold text-bcp-orange">S/ 0.00</p>
+                    </div>
+                </div>
+                <div class="flex justify-end -mt-3">
+                    <button type="button" onclick="abrirModalDescuentoDesdeAbonos()" class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 transition">
+                        <i class="fa-solid fa-tag mr-1.5"></i> Aplicar / Editar Descuento
+                    </button>
+                </div>
+
+                <!-- Formulario para Registrar Nuevo Abono -->
+                <form id="formNuevoAbono" onsubmit="registrarAbono(event)" class="bg-orange-50/50 border border-orange-200/70 rounded-xl p-4 space-y-3">
+                    <h4 class="text-sm font-bold text-bcp-blue flex items-center">
+                        <i class="fa-solid fa-money-bill-transfer mr-2 text-bcp-orange"></i>
+                        Registrar Nuevo Abono
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-bcp-text mb-1">Monto (S/)</label>
+                            <input type="number" step="0.01" min="0.01" id="inputAbonoMonto" required placeholder="Ej. 500.00" class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-bcp-orange">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-bcp-text mb-1">Tipo de Pago</label>
+                            <select id="inputAbonoTipoPago" required class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-bcp-orange">
+                                <option value="Yape">Yape</option>
+                                <option value="Transferencia">Transferencia</option>
+                                <option value="Efectivo">Efectivo</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-bcp-text mb-1">Fecha del Pago</label>
+                            <input type="date" id="inputAbonoFecha" required class="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-bcp-orange">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-1">
+                        <button type="button" onclick="llenarSaldoTotal()" class="px-3 py-2 text-xs font-semibold text-bcp-blue hover:bg-blue-50 rounded-lg transition">
+                            Pagar saldo completo
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-bcp-orange hover:bg-bcp-orangeHover text-white text-xs font-bold rounded-full shadow-sm transition">
+                            Registrar Abono
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Historial de Pagos -->
+                <div class="space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-sm font-bold text-bcp-blue">Historial de Abonos</h4>
+                        <span id="modalCantidadPagos" class="text-xs font-semibold text-bcp-muted bg-gray-100 px-2.5 py-0.5 rounded-full">0 abonos</span>
+                    </div>
+                    <div id="listaHistorialPagos" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Aplicar / Editar Descuento con Auditoría -->
+    <div id="modalDescuento" class="fixed inset-0 bg-bcp-dark/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden modal-enter flex flex-col max-h-[90vh]">
+            <div class="bg-bcp-blue text-white px-6 py-4 flex justify-between items-center">
+                <div>
+                    <p class="text-xs text-blue-200 font-medium uppercase tracking-wider">Auditoría de Descuentos</p>
+                    <h3 id="modalDescuentoTitulo" class="text-lg font-bold flex items-center">
+                        <i class="fa-solid fa-tag mr-2 text-bcp-orange"></i>
+                        Descuento · Guía #---
+                    </h3>
+                </div>
+                <button onclick="cerrarModal('modalDescuento')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-5">
+                <!-- Resumen de montos -->
+                <div class="grid grid-cols-3 gap-3 bg-bcp-bg p-3.5 rounded-xl border border-gray-200 text-center">
+                    <div>
+                        <p class="text-[11px] font-semibold text-bcp-muted uppercase">Monto Orig.</p>
+                        <p id="descMontoOriginal" class="text-sm font-bold text-bcp-text">S/ 0.00</p>
+                    </div>
+                    <div class="border-x border-gray-300">
+                        <p class="text-[11px] font-semibold text-bcp-muted uppercase">Desc. Actual</p>
+                        <p id="descActual" class="text-sm font-bold text-rose-600">S/ 0.00</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-semibold text-bcp-muted uppercase">Nuevo Neto</p>
+                        <p id="descNuevoNeto" class="text-sm font-bold text-bcp-blue">S/ 0.00</p>
+                    </div>
+                </div>
+
+                <!-- Formulario -->
+                <form id="formDescuento" onsubmit="guardarDescuento(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-bcp-text mb-1 uppercase">Nuevo Descuento (S/)</label>
+                        <input type="number" step="0.01" min="0" id="inputNuevoDescuento" oninput="actualizarPreviewDescuento()" required placeholder="0.00" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-bcp-orange focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-bcp-text mb-1 uppercase">Razón de edición / Motivo del descuento <span class="text-rose-600">*</span></label>
+                        <textarea id="inputRazonDescuento" rows="2" required placeholder="Ej. Descuento por pronto pago o mercadería observada..." class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-bcp-orange focus:bg-white"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-3">
+                        <button type="button" onclick="cerrarModal('modalDescuento')" class="px-5 py-2 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="px-6 py-2 rounded-full text-sm font-bold bg-bcp-orange hover:bg-bcp-orangeHover text-white shadow-md transition">
+                            Guardar Descuento
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Historial de Auditoría de Descuentos -->
+                <div class="pt-3 border-t border-gray-200 space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-xs font-bold text-bcp-blue uppercase tracking-wider">Historial de Cambios (Auditoría)</h4>
+                        <span id="descCantidadHistorial" class="text-[11px] font-semibold text-bcp-muted bg-gray-100 px-2 py-0.5 rounded-full">0 cambios</span>
+                    </div>
+                    <div id="listaHistorialDescuentos" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Nueva Guía / Pre-registro -->
+    <div id="modalNuevaGuia" class="fixed inset-0 bg-bcp-dark/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden modal-enter">
+            <div class="bg-bcp-blue text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold flex items-center">
+                    <i class="fa-solid fa-file-circle-plus mr-2 text-bcp-orange"></i>
+                    Nueva Guía / Pre-registro
+                </h3>
+                <button onclick="cerrarModal('modalNuevaGuia')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="formNuevaGuia" onsubmit="crearNuevaGuia(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-bcp-text mb-1 uppercase">N° de Guía</label>
+                    <input type="text" id="nuevaGuiaId" required placeholder="Ej. 640" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-bcp-blue focus:bg-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-bcp-text mb-1 uppercase">Cliente</label>
+                    <input type="text" id="nuevaGuiaCliente" required placeholder="Ej. MARCOS" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm uppercase focus:outline-none focus:ring-2 focus:ring-bcp-blue focus:bg-white">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-bcp-text mb-1 uppercase">Fecha Despacho</label>
+                        <input type="date" id="nuevaGuiaFecha" required class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-bcp-blue focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-bcp-text mb-1 uppercase">Monto Total (S/)</label>
+                        <input type="number" step="0.01" min="0.01" id="nuevaGuiaMonto" required placeholder="0.00" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-bcp-blue focus:bg-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-bcp-text mb-1 uppercase">Nota / Productos (Opcional)</label>
+                    <input type="text" id="nuevaGuiaNota" placeholder="Ej. Entrega de mercadería..." class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-bcp-blue focus:bg-white">
+                </div>
+
+                <!-- Descuento Inicial Opcional -->
+                <div class="bg-rose-50/60 border border-rose-200 rounded-xl p-3 space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-rose-800 mb-1 uppercase">Descuento Inicial (S/)</label>
+                            <input type="number" step="0.01" min="0" id="nuevaGuiaDescuento" placeholder="0.00" class="w-full px-3 py-2 bg-white border border-rose-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-rose-800 mb-1 uppercase">Motivo del Descuento</label>
+                            <input type="text" id="nuevaGuiaDescuentoRazon" placeholder="Opcional si desc. es 0" class="w-full px-3 py-2 bg-white border border-rose-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-rose-400">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checkbox Pre-cuenta -->
+                <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-3">
+                    <label class="flex items-start space-x-2.5 cursor-pointer">
+                        <input type="checkbox" id="checkEsPrecuenta" checked onchange="togglePrimeraCuota()" class="mt-0.5 w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500">
+                        <span class="text-xs font-semibold text-indigo-900">
+                            Registrar como Pre-cuenta (aún sin 1.ª cuota)
+                            <span class="block text-[11px] font-normal text-indigo-700 mt-0.5">No sumará al Monto Oficial hasta que se registre un abono.</span>
+                        </span>
+                    </label>
+                    <div id="bloquePrimeraCuota" class="hidden pt-2 border-t border-indigo-200/70 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-bcp-text mb-1 uppercase">Monto 1.ª Cuota (S/)</label>
+                            <input type="number" step="0.01" min="0.01" id="nuevaGuiaPrimeraCuota" placeholder="Ej. 200.00" class="w-full px-3 py-2 bg-white border border-indigo-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-bcp-orange">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-bcp-text mb-1 uppercase">Tipo de Pago</label>
+                            <select id="nuevaGuiaTipoPago" class="w-full px-3 py-2 bg-white border border-indigo-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-bcp-orange">
+                                <option value="Yape">Yape</option>
+                                <option value="Transferencia">Transferencia</option>
+                                <option value="Efectivo">Efectivo</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-3">
+                    <button type="button" onclick="cerrarModal('modalNuevaGuia')" class="px-5 py-2.5 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-6 py-2.5 rounded-full text-sm font-bold bg-bcp-orange hover:bg-bcp-orangeHover text-white shadow-md transition">
+                        Guardar Registro
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Iniciar sesión -->
+    <div id="modalLogin" class="fixed inset-0 bg-bcp-dark z-40 flex items-center justify-center p-4">
+        <form onsubmit="iniciarSesion(event)" class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
+            <h3 class="text-lg font-bold text-bcp-blue">Ingresar a TUGUIA</h3>
+            <input type="text" id="loginEmail" required placeholder="Usuario" autocapitalize="none" autocomplete="username" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm">
+            <input type="password" id="loginClave" required placeholder="Contraseña" autocomplete="current-password" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm">
+            <button type="submit" class="w-full py-2.5 rounded-full text-sm font-bold bg-bcp-orange text-white">Ingresar</button>
+        </form>
+    </div>
+
+    <!-- Toast Notification Container (Reemplaza alert()) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+
+    <!-- Lógica JavaScript -->
+    <script>
+        // 1. Conexión a Supabase (Project Settings > API)
+        const SUPABASE_URL = 'https://zhimoeiprcptoxzminrb.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_0hevjmpLQo3I5bjEup8tsg_lhgr60Ef'; // clave pública "anon". NUNCA la "service_role"
+        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // Estado global de la aplicación
+        let guiasData = [];
+        let filtroEstadoActual = 'Todos';
+        let guiaSeleccionadaIndex = null;
+
+        // 2. Utilidades de formato y cálculo
+        function formatearMoneda(valor) {
+            return 'S/ ' + Number(valor).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function calcularMetricasGuia(guia) {
+            const pagos = Array.isArray(guia.pagos) ? guia.pagos : [];
+            const descuento = Math.max(0, Number(guia.d || 0));
+            const montoNeto = Math.max(0, Math.round((Number(guia.montoTotal) - descuento) * 100) / 100);
+            const totalAbonado = pagos.reduce((sum, pago) => sum + Number(pago.monto), 0);
+            const abonadoRedondeado = Math.round(totalAbonado * 100) / 100;
+            const saldo = Math.max(0, Math.round((montoNeto - abonadoRedondeado) * 100) / 100);
+
+            const esPrecuenta = pagos.length === 0;
+            let estado = 'Pendiente / En proceso';
+            if (esPrecuenta) {
+                estado = 'Pre-cuenta';
+            } else if (saldo === 0) {
+                estado = 'Pagado';
+            }
+
+            return { descuento, montoNeto, totalAbonado: abonadoRedondeado, saldo, estado, esPrecuenta };
+        }
+
+        function obtenerBadgeTipoPago(tp) {
+            const tipo = tp || 'Efectivo';
+            if (tipo === 'Yape') {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background-color:#742284;">Yape</span>`;
+            } else if (tipo === 'Transferencia') {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background-color:#002A8D;">Transferencia</span>`;
+            } else {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background-color:#15803d;">Efectivo</span>`;
+            }
+        }
+
+        function obtenerBadgeEstado(estado) {
+            if (estado === 'Pre-cuenta') {
+                return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200"><i class="fa-solid fa-box-open mr-1"></i>Pre-cuenta</span>`;
+            } else if (estado === 'Pagado') {
+                return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"><i class="fa-solid fa-circle-check mr-1"></i>Pagado</span>`;
+            } else {
+                return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-800 border border-orange-200"><i class="fa-solid fa-clock mr-1"></i>Oficial</span>`;
+            }
+        }
+
+        // 3. Sesión y carga de datos
+        async function cargarDatos() {
+            const { data, error } = await db.from('guias')
+                .select('*, abonos(*), descuentos(*)')
+                .order('creado_en', { ascending: false });
+            if (error) {
+                mostrarToast('No se pudieron cargar los datos: ' + error.message, 'error');
+                return false;
+            }
+            const porId = (a, b) => a.id - b.id;
+            guiasData = data.map(g => ({
+                guia: g.guia,
+                cliente: g.cliente,
+                despacho: g.despacho,
+                montoTotal: Number(g.monto_total),
+                d: Number(g.descuento),
+                nota: g.nota,
+                pagos: g.abonos.sort(porId).map(a => ({ monto: Number(a.monto), fecha: a.fecha, tp: a.tipo })),
+                dh: g.descuentos.sort(porId).map(x => ({ prev: Number(x.anterior), next: Number(x.nuevo), reason: x.motivo, date: x.fecha }))
+            }));
+            renderizarTabla();
+            return true;
+        }
+
+        // Guarda en la base y recarga. Bloquea el botón para evitar registros dobles
+        async function guardar(event, operacion) {
+            const boton = event.target.querySelector('[type="submit"]');
+            boton.disabled = true;
+            try {
+                const { error } = await operacion();
+                if (error) {
+                    mostrarToast('No se pudo guardar: ' + error.message, 'error');
+                    return false;
+                }
+                await cargarDatos();
+                return true;
+            } finally {
+                boton.disabled = false;
+            }
+        }
+
+        async function iniciarSesion(event) {
+            event.preventDefault();
+            const { error } = await db.auth.signInWithPassword({
+                email: document.getElementById('loginEmail').value.trim().toLowerCase() + '@tuguia.app', // Supabase identifica por correo
+                password: document.getElementById('loginClave').value
+            });
+            if (error) return mostrarToast('Usuario o contraseña incorrectos, o falla de conexión', 'error');
+            event.target.reset();
+            cerrarModal('modalLogin');
+            await cargarDatos();
+        }
+
+        async function cerrarSesion() {
+            await db.auth.signOut();
+            location.reload();
+        }
+
+        async function inicializar() {
+            renderizarTabla();
+            const { data } = await db.auth.getSession();
+            if (data.session) {
+                cerrarModal('modalLogin');
+                await cargarDatos();
+            }
+        }
+
+        // Evita que un texto guardado se ejecute como HTML
+        function esc(texto) {
+            return String(texto ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // Fecha local (toISOString usa UTC y en Perú adelanta un día desde las 7 p. m.)
+        function hoy() {
+            return new Date().toLocaleDateString('en-CA');
+        }
+
+        function setFiltroEstado(estado) {
+            filtroEstadoActual = estado;
+            document.querySelectorAll('.filtro-btn').forEach(btn => {
+                if (btn.dataset.estado === estado) {
+                    btn.className = 'filtro-btn px-4 py-2 rounded-full text-xs font-semibold transition bg-bcp-blue text-white shadow-sm';
+                } else {
+                    btn.className = 'filtro-btn px-4 py-2 rounded-full text-xs font-semibold transition bg-gray-100 text-gray-600 hover:bg-gray-200';
+                }
+            });
+            renderizarTabla();
+        }
+
+        // 4. Renderizado de KPIs y Tabla
+        function renderizarKPIs() {
+            let totalCarteraOficial = 0;
+            let totalCobradoOficial = 0;
+            let saldoOficialPendiente = 0;
+            let countOficiales = 0;
+            let countPendientesOficial = 0;
+
+            let totalPrecuenta = 0;
+            let countPrecuenta = 0;
+
+            guiasData.forEach(guia => {
+                const { montoNeto, totalAbonado, saldo, estado, esPrecuenta } = calcularMetricasGuia(guia);
+                if (esPrecuenta) {
+                    totalPrecuenta += montoNeto;
+                    countPrecuenta++;
+                } else {
+                    totalCarteraOficial += montoNeto;
+                    totalCobradoOficial += totalAbonado;
+                    saldoOficialPendiente += saldo;
+                    countOficiales++;
+                    if (estado === 'Pendiente / En proceso') countPendientesOficial++;
+                }
+            });
+
+            const porcentaje = totalCarteraOficial > 0 ? Math.round((totalCobradoOficial / totalCarteraOficial) * 100) : 0;
+
+            document.getElementById('kpiTotalCartera').textContent = formatearMoneda(totalCarteraOficial);
+            document.getElementById('kpiGuiasOficialesCount').textContent = `${countOficiales} ${countOficiales === 1 ? 'guía oficial' : 'guías oficiales'} (con 1.ª cuota)`;
+            document.getElementById('kpiTotalCobrado').textContent = formatearMoneda(totalCobradoOficial);
+            document.getElementById('kpiPorcentajeCobrado').textContent = `${porcentaje}%`;
+            document.getElementById('kpiSaldoPendiente').textContent = formatearMoneda(saldoOficialPendiente);
+            document.getElementById('kpiResumenEstados').textContent = `${countPendientesOficial} ${countPendientesOficial === 1 ? 'pendiente' : 'pendientes'} / en proceso`;
+            document.getElementById('kpiPrecuentaMonto').textContent = formatearMoneda(totalPrecuenta);
+            document.getElementById('kpiPrecuentaCount').textContent = `${countPrecuenta} ${countPrecuenta === 1 ? 'pre-registro' : 'pre-registros'} sin 1.ª cuota`;
+        }
+
+        function renderizarTabla() {
+            const tbody = document.getElementById('tablaBody');
+            const emptyState = document.getElementById('emptyState');
+            const textoBusqueda = document.getElementById('inputBusqueda').value.toLowerCase().trim();
+
+            tbody.innerHTML = '';
+            let visibles = 0;
+
+            guiasData.forEach((guia, index) => {
+                const { descuento, montoNeto, totalAbonado, saldo, estado, esPrecuenta } = calcularMetricasGuia(guia);
+                const coincideTexto = guia.cliente.toLowerCase().includes(textoBusqueda) || guia.guia.toLowerCase().includes(textoBusqueda);
+
+                let coincideEstado = false;
+                if (filtroEstadoActual === 'Todos') {
+                    coincideEstado = true;
+                } else if (filtroEstadoActual === 'Pre-cuenta') {
+                    coincideEstado = esPrecuenta;
+                } else if (filtroEstadoActual === 'Oficial (Pendiente)') {
+                    coincideEstado = !esPrecuenta && saldo > 0;
+                } else if (filtroEstadoActual === 'Pagado') {
+                    coincideEstado = !esPrecuenta && saldo === 0;
+                }
+
+                if (coincideTexto && coincideEstado) {
+                    visibles++;
+                    const tr = document.createElement('tr');
+                    tr.className = `${esPrecuenta ? 'bg-indigo-50/20' : ''} hover:bg-blue-50/40 transition duration-150 group`;
+                    tr.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap font-bold ${esPrecuenta ? 'text-indigo-700' : 'text-bcp-blue'}">#${esc(guia.guia)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap font-semibold text-bcp-text">
+                            ${esc(guia.cliente)}
+                            ${guia.nota ? `<span class="block text-[11px] font-normal text-bcp-muted">${esc(guia.nota)}</span>` : ''}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-bcp-muted text-xs">${esc(guia.despacho)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-xs">
+                            <span class="font-medium text-bcp-text">${formatearMoneda(guia.montoTotal)}</span>
+                            ${descuento > 0 ? `<span class="block text-[11px] font-bold text-rose-600">Desc: -${formatearMoneda(descuento)}</span>` : ''}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right font-bold text-bcp-blue">${formatearMoneda(montoNeto)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right font-semibold text-emerald-600">${formatearMoneda(totalAbonado)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right font-bold ${esPrecuenta ? 'text-indigo-500' : (saldo > 0 ? 'text-bcp-orange' : 'text-gray-400')}">${formatearMoneda(saldo)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center">${obtenerBadgeEstado(estado)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button onclick="abrirModalAbonos(${index})" class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold ${esPrecuenta ? 'bg-indigo-100 text-indigo-700 hover:bg-indigo-600 hover:text-white' : (saldo > 0 ? 'bg-bcp-orange/10 text-bcp-orange hover:bg-bcp-orange hover:text-white' : 'bg-gray-100 text-bcp-blue hover:bg-bcp-blue hover:text-white')} transition">
+                                    <i class="fa-solid ${esPrecuenta ? 'fa-arrow-up-right-from-square' : (saldo > 0 ? 'fa-hand-holding-dollar' : 'fa-eye')} mr-1"></i>
+                                    ${esPrecuenta ? '1.ª Cuota' : (saldo > 0 ? 'Pagar' : 'Ver')}
+                                </button>
+                                <button onclick="abrirModalDescuento(${index})" title="Aplicar / Editar Descuento" class="inline-flex items-center px-2.5 py-1.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 transition">
+                                    <i class="fa-solid fa-tag mr-1"></i> Descuento
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+            });
+
+            document.getElementById('contadorResultados').textContent = `Mostrando ${visibles} ${visibles === 1 ? 'registro' : 'registros'}`;
+
+            if (visibles === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            renderizarKPIs();
+        }
+
+        // 5. Lógica de Modales
+        function abrirModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function cerrarModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // Modal Abonos
+        function abrirModalAbonos(index) {
+            guiaSeleccionadaIndex = index;
+            const guia = guiasData[index];
+            const { descuento, montoNeto, totalAbonado, saldo, esPrecuenta } = calcularMetricasGuia(guia);
+
+            document.getElementById('modalAbonosTitulo').textContent = `Guía #${guia.guia} · ${guia.cliente}`;
+            document.getElementById('modalMontoOriginal').textContent = formatearMoneda(guia.montoTotal);
+            document.getElementById('modalDescuentoActual').textContent = `- ${formatearMoneda(descuento)}`;
+            document.getElementById('modalTotalAbonado').textContent = `${formatearMoneda(montoNeto)} / ${formatearMoneda(totalAbonado)}`;
+            document.getElementById('modalSaldoPendiente').textContent = formatearMoneda(saldo);
+
+            // Mostrar u ocultar banner de Pre-cuenta
+            const banner = document.getElementById('bannerPrecuentaModal');
+            if (esPrecuenta) {
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            // Configurar formulario de pago
+            const form = document.getElementById('formNuevoAbono');
+            if (saldo === 0) {
+                form.classList.add('hidden');
+            } else {
+                form.classList.remove('hidden');
+                document.getElementById('inputAbonoMonto').value = '';
+                document.getElementById('inputAbonoMonto').max = saldo;
+                document.getElementById('inputAbonoFecha').value = hoy();
+                document.getElementById('inputAbonoTipoPago').value = 'Yape';
+            }
+
+            // Renderizar historial
+            const lista = document.getElementById('listaHistorialPagos');
+            document.getElementById('modalCantidadPagos').textContent = `${guia.pagos.length} ${guia.pagos.length === 1 ? 'abono' : 'abonos'}`;
+            lista.innerHTML = '';
+
+            if (guia.pagos.length === 0) {
+                lista.innerHTML = `<p class="text-xs text-center text-bcp-muted py-4 bg-gray-50 rounded-xl border border-dashed border-gray-200">Aún no se han registrado abonos para esta guía.</p>`;
+            } else {
+                guia.pagos.forEach((pago, pIdx) => {
+                    const div = document.createElement('div');
+                    div.className = 'flex justify-between items-center p-3 bg-gray-50 rounded-xl border border-gray-200';
+                    div.innerHTML = `
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs font-bold">
+                                #${pIdx + 1}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <p class="text-xs font-bold text-bcp-text">Abono registrado</p>
+                                    ${obtenerBadgeTipoPago(pago.tp)}
+                                </div>
+                                <p class="text-[11px] text-bcp-muted"><i class="fa-regular fa-calendar mr-1"></i>${esc(pago.fecha)}</p>
+                            </div>
+                        </div>
+                        <span class="font-bold text-emerald-600 text-sm">${formatearMoneda(pago.monto)}</span>
+                    `;
+                    lista.appendChild(div);
+                });
+            }
+
+            abrirModal('modalAbonos');
+        }
+
+        function abrirModalDescuentoDesdeAbonos() {
+            if (guiaSeleccionadaIndex === null) return;
+            cerrarModal('modalAbonos');
+            abrirModalDescuento(guiaSeleccionadaIndex);
+        }
+
+        function llenarSaldoTotal() {
+            if (guiaSeleccionadaIndex === null) return;
+            const { saldo } = calcularMetricasGuia(guiasData[guiaSeleccionadaIndex]);
+            document.getElementById('inputAbonoMonto').value = saldo.toFixed(2);
+        }
+
+        async function registrarAbono(event) {
+            event.preventDefault();
+            if (guiaSeleccionadaIndex === null) return;
+
+            const monto = parseFloat(document.getElementById('inputAbonoMonto').value);
+            const fecha = document.getElementById('inputAbonoFecha').value;
+            const tp = document.getElementById('inputAbonoTipoPago').value || 'Efectivo';
+            const guia = guiasData[guiaSeleccionadaIndex];
+            const { saldo, esPrecuenta } = calcularMetricasGuia(guia);
+
+            if (isNaN(monto) || monto <= 0) {
+                mostrarToast('Ingresa un monto válido mayor a 0', 'error');
+                return;
+            }
+            if (monto > saldo + 0.01) {
+                mostrarToast(`El monto no puede superar el saldo pendiente (${formatearMoneda(saldo)})`, 'error');
+                return;
+            }
+
+            const ok = await guardar(event, () => db.from('abonos').insert({ guia: guia.guia, monto: Math.round(monto * 100) / 100, fecha, tipo: tp }));
+            if (!ok) return;
+            abrirModalAbonos(guiasData.findIndex(g => g.guia === guia.guia)); // Refrescar el modal
+            if (esPrecuenta) {
+                mostrarToast(`1.ª cuota (${tp}) registrada. La guía #${guia.guia} pasó a Cartera Oficial`, 'success');
+            } else {
+                mostrarToast(`Abono de ${formatearMoneda(monto)} (${tp}) registrado con éxito`, 'success');
+            }
+        }
+
+        // Modal Descuento con Auditoría
+        function abrirModalDescuento(index) {
+            guiaSeleccionadaIndex = index;
+            const guia = guiasData[index];
+            const descActual = Number(guia.d || 0);
+            const nuevoNeto = Math.max(0, Number(guia.montoTotal) - descActual);
+
+            document.getElementById('modalDescuentoTitulo').innerHTML = `<i class="fa-solid fa-tag mr-2 text-bcp-orange"></i>Descuento · Guía #${esc(guia.guia)} (${esc(guia.cliente)})`;
+            document.getElementById('descMontoOriginal').textContent = formatearMoneda(guia.montoTotal);
+            document.getElementById('descActual').textContent = formatearMoneda(descActual);
+            document.getElementById('descNuevoNeto').textContent = formatearMoneda(nuevoNeto);
+
+            document.getElementById('inputNuevoDescuento').value = descActual.toFixed(2);
+            document.getElementById('inputNuevoDescuento').max = guia.montoTotal;
+            document.getElementById('inputRazonDescuento').value = '';
+
+            // Renderizar historial de auditoría (dh)
+            const historial = Array.isArray(guia.dh) ? guia.dh : [];
+            const lista = document.getElementById('listaHistorialDescuentos');
+            document.getElementById('descCantidadHistorial').textContent = `${historial.length} ${historial.length === 1 ? 'cambio' : 'cambios'}`;
+            lista.innerHTML = '';
+
+            if (historial.length === 0) {
+                lista.innerHTML = `<p class="text-xs text-center text-bcp-muted py-3 bg-gray-50 rounded-xl border border-dashed border-gray-200">Sin cambios de descuento registrados.</p>`;
+            } else {
+                historial.slice().reverse().forEach(entry => {
+                    const div = document.createElement('div');
+                    div.className = 'p-3 bg-rose-50/40 rounded-xl border border-rose-100 text-xs space-y-1';
+                    div.innerHTML = `
+                        <div class="flex justify-between items-center font-bold text-bcp-text">
+                            <span>${formatearMoneda(entry.prev)} <i class="fa-solid fa-arrow-right mx-1 text-rose-500"></i> ${formatearMoneda(entry.next)}</span>
+                            <span class="text-[11px] font-medium text-bcp-muted">${esc(entry.date)}</span>
+                        </div>
+                        <p class="text-bcp-muted"><strong class="text-rose-700">Motivo:</strong> ${esc(entry.reason)}</p>
+                    `;
+                    lista.appendChild(div);
+                });
+            }
+
+            abrirModal('modalDescuento');
+        }
+
+        function actualizarPreviewDescuento() {
+            if (guiaSeleccionadaIndex === null) return;
+            const guia = guiasData[guiaSeleccionadaIndex];
+            const nuevoDesc = Math.max(0, parseFloat(document.getElementById('inputNuevoDescuento').value) || 0);
+            const nuevoNeto = Math.max(0, Number(guia.montoTotal) - nuevoDesc);
+            document.getElementById('descNuevoNeto').textContent = formatearMoneda(nuevoNeto);
+        }
+
+        async function guardarDescuento(event) {
+            event.preventDefault();
+            if (guiaSeleccionadaIndex === null) return;
+
+            const guia = guiasData[guiaSeleccionadaIndex];
+            const prevDesc = Number(guia.d || 0);
+            const nextDesc = Math.round((parseFloat(document.getElementById('inputNuevoDescuento').value) || 0) * 100) / 100;
+            const reason = document.getElementById('inputRazonDescuento').value.trim();
+
+            if (nextDesc < 0 || nextDesc > guia.montoTotal) {
+                mostrarToast(`El descuento debe estar entre S/ 0.00 y ${formatearMoneda(guia.montoTotal)}`, 'error');
+                return;
+            }
+            if (!reason) {
+                mostrarToast('Debes ingresar la razón de edición / motivo del descuento', 'error');
+                return;
+            }
+
+            const ok = await guardar(event, () => db.rpc('aplicar_descuento', { p_guia: guia.guia, p_nuevo: nextDesc, p_motivo: reason, p_fecha: hoy() }));
+            if (!ok) return;
+            abrirModalDescuento(guiasData.findIndex(g => g.guia === guia.guia));
+            mostrarToast(`Descuento actualizado a ${formatearMoneda(nextDesc)} con auditoría`, 'success');
+        }
+
+        // Modal Nueva Guía / Pre-registro
+        function togglePrimeraCuota() {
+            const esPrecuenta = document.getElementById('checkEsPrecuenta').checked;
+            const bloque = document.getElementById('bloquePrimeraCuota');
+            const inputCuota = document.getElementById('nuevaGuiaPrimeraCuota');
+            if (esPrecuenta) {
+                bloque.classList.add('hidden');
+                inputCuota.required = false;
+                inputCuota.value = '';
+            } else {
+                bloque.classList.remove('hidden');
+                inputCuota.required = true;
+            }
+        }
+
+        function abrirModalNuevaGuia() {
+            document.getElementById('formNuevaGuia').reset();
+            document.getElementById('nuevaGuiaFecha').value = hoy();
+            document.getElementById('checkEsPrecuenta').checked = true;
+            togglePrimeraCuota();
+            abrirModal('modalNuevaGuia');
+        }
+
+        async function crearNuevaGuia(event) {
+            event.preventDefault();
+            const id = document.getElementById('nuevaGuiaId').value.trim();
+            const cliente = document.getElementById('nuevaGuiaCliente').value.trim().toUpperCase();
+            const despacho = document.getElementById('nuevaGuiaFecha').value;
+            const montoTotal = parseFloat(document.getElementById('nuevaGuiaMonto').value);
+            const nota = document.getElementById('nuevaGuiaNota').value.trim();
+            const descInicial = Math.max(0, Math.round((parseFloat(document.getElementById('nuevaGuiaDescuento').value) || 0) * 100) / 100);
+            const descRazon = document.getElementById('nuevaGuiaDescuentoRazon').value.trim();
+            const esPrecuenta = document.getElementById('checkEsPrecuenta').checked;
+
+            if (guiasData.some(g => g.guia === id)) {
+                mostrarToast(`La guía #${id} ya existe en el sistema`, 'error');
+                return;
+            }
+            if (descInicial > montoTotal) {
+                mostrarToast('El descuento inicial no puede ser mayor al monto total', 'error');
+                return;
+            }
+            if (descInicial > 0 && !descRazon) {
+                mostrarToast('Ingresa el motivo para el descuento inicial', 'error');
+                return;
+            }
+
+            const montoNeto = Math.max(0, montoTotal - descInicial);
+            let cuota = null;
+            const tp = document.getElementById('nuevaGuiaTipoPago').value;
+            if (!esPrecuenta) {
+                const primeraCuota = parseFloat(document.getElementById('nuevaGuiaPrimeraCuota').value);
+                if (isNaN(primeraCuota) || primeraCuota <= 0) {
+                    mostrarToast('Ingresa un monto válido para la 1.ª cuota', 'error');
+                    return;
+                }
+                if (primeraCuota > montoNeto + 0.01) {
+                    mostrarToast(`La 1.ª cuota no puede ser mayor al monto neto (${formatearMoneda(montoNeto)})`, 'error');
+                    return;
+                }
+                cuota = Math.round(primeraCuota * 100) / 100;
+            }
+
+            const ok = await guardar(event, () => db.rpc('crear_guia', {
+                p_guia: id, p_cliente: cliente, p_despacho: despacho,
+                p_monto: Math.round(montoTotal * 100) / 100, p_nota: nota,
+                p_descuento: descInicial, p_motivo: descRazon, p_cuota: cuota, p_tipo: tp
+            }));
+            if (!ok) return;
+
+            cerrarModal('modalNuevaGuia');
+            mostrarToast(esPrecuenta ? `Pre-registro #${id} (${cliente}) guardado en Pre-cuenta` : `Guía oficial #${id} (${cliente}) registrada con 1.ª cuota`, 'success');
+        }
+
+        // Sistema de Notificaciones Toast
+        function mostrarToast(mensaje, tipo = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgColor = tipo === 'success' ? 'bg-bcp-blue border-bcp-orange' : 'bg-rose-600 border-rose-800';
+            const icon = tipo === 'success' ? 'fa-circle-check text-bcp-orange' : 'fa-circle-exclamation text-white';
+
+            toast.className = `toast-enter flex items-center space-x-3 px-5 py-3.5 rounded-xl text-white shadow-xl border-l-4 ${bgColor} text-sm font-medium max-w-sm`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${esc(mensaje)}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Cerrar modales al hacer clic fuera
+        window.addEventListener('click', (e) => {
+            ['modalAbonos', 'modalNuevaGuia', 'modalDescuento'].forEach(id => {
+                const modal = document.getElementById(id);
+                if (e.target === modal) cerrarModal(id);
+            });
+        });
+
+        // Inicializar aplicación
+        inicializar();
+    </script>
+</body>
+</html>
